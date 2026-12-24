@@ -1,0 +1,219 @@
+# qopli/nmbrs-accounting-api
+
+Dunne PHP-SDK voor Nmbrs Accounting (voorheen Yuki). Zet verkoop- en
+inkoopfacturen om naar het SOAP/XML-formaat van de Sales- en de
+Purchase-webservice en verstuurt ze met Saloon. HTTP en DTO's, geen opslag en
+geen boekhoudkundige keuzes.
+
+Dit is geen product van Nmbrs of Yuki.
+
+> Pre-1.0: elke minor release mag breken. Er is nog niets tegen een echte
+> administratie gedraaid, zie [Nog niet bewezen](#nog-niet-bewezen).
+
+## Wat het doet
+
+- `ProcessSalesInvoices` en `ProcessPurchaseInvoices` voor de Nederlandse
+  (`api.yukiworks.nl`) en de Belgische server (`api.yukiworks.be`).
+- XML in de volgorde en namespaces van de officiële schema's. De tests toetsen
+  de XML tegen `SalesInvoices.xsd` en `PurchaseInvoices.xsd`.
+- Verplichte velden controleren voordat er iets wordt verstuurd, ook velden die
+  alleen in de toelichting van het schema verplicht heten.
+- Het antwoord op verkoopfacturen lezen, met de uitkomst per factuur.
+
+## Wat het nog niet doet
+
+- Inloggen. De host haalt het sessie-id op en geeft het mee.
+- Het antwoord op inkoopfacturen lezen. De ruwe XML staat in `$response->body()`.
+- Grootboekrekeningen, btw-codes en contacten opvragen, memoriaalboekingen en
+  het archief.
+- Opnieuw proberen en rekening houden met de daglimiet.
+- Velden zoals terugkerende facturen, Peppol, kortingen, prijslijsten,
+  contactpersonen en het aftrekbare deel van de btw.
+
+## Verkoopfactuur
+
+```php
+use Qopli\NmbrsAccountingApi\Data\AttachedDocument;
+use Qopli\NmbrsAccountingApi\Data\Contact;
+use Qopli\NmbrsAccountingApi\Data\SalesInvoice;
+use Qopli\NmbrsAccountingApi\Data\SalesInvoiceLine;
+use Qopli\NmbrsAccountingApi\Enums\Server;
+use Qopli\NmbrsAccountingApi\Http\NmbrsAccountingConnector;
+use Qopli\NmbrsAccountingApi\Http\Request\ProcessSalesInvoices;
+
+$connector = new NmbrsAccountingConnector(Server::Netherlands);
+
+$invoice = new SalesInvoice(
+    contact: new Contact(code: 'D-100', fullName: 'Voorbeeld BV', countryCode: 'NL'),
+    lines: [
+        new SalesInvoiceLine(
+            productDescription: 'Adviesuren',
+            quantity: '1.5',
+            salesPrice: '100.00',
+            vatPercentage: '21',
+            vatType: 1,
+            glAccountCode: '80000',
+        ),
+    ],
+    process: true,
+    reference: 'VF-0001',
+    date: new DateTimeImmutable('2026-01-15'),
+    document: new AttachedDocument('VF-0001.pdf', $pdf), // ruwe bytes, geen base64
+);
+
+$result = $connector->send(new ProcessSalesInvoices($sessionId, $administrationId, [$invoice]))->dto();
+
+foreach ($result->invoices as $outcome) {
+    if ( ! $outcome->succeeded) {
+        // $outcome->reference, $outcome->message
+    }
+}
+```
+
+Het schema van het antwoord heeft per factuur een `Succeeded` en een `Message`.
+Daaruit volgt dat een geweigerde factuur in een gewoon antwoord met HTTP 200 kan
+staan. De SDK geeft dan geen exception: controleer `totalFailed` en `succeeded`.
+Na zes foute facturen stopt de service volgens de leverancier, dus `invoices`
+kan korter zijn dan wat je verstuurde.
+
+De waarden voor `vatType` bij verkoop staan in de
+[documentatie van de Sales-webservice](https://documenter.getpostman.com/view/12207912/UVCBB51L),
+bijvoorbeeld `1` voor btw hoog en `17` voor btw verlegd. Een factuur met een
+negatief totaal wordt volgens de leverancier een creditnota.
+
+## Inkoopfactuur
+
+Voor de Purchase-webservice heb je naast de API-sleutel een Client-ID en
+Client-Secret nodig. Vraag die vooraf per e-mail aan bij de support van Nmbrs
+Accounting, zie de [Bronnen](#bronnen). De SDK logt niet in: ze horen bij het
+ophalen van het sessie-id door de host.
+
+```php
+use Qopli\NmbrsAccountingApi\Data\PurchaseInvoice;
+use Qopli\NmbrsAccountingApi\Data\PurchaseInvoiceLine;
+use Qopli\NmbrsAccountingApi\Http\Request\ProcessPurchaseInvoices;
+
+$invoice = new PurchaseInvoice(
+    reference: 'INK-2026-7',
+    date: new DateTimeImmutable('2026-01-15'),
+    invoiceAmount: '121.00',
+    invoiceVatAmount: '21.00',
+    contact: new Contact(fullName: 'Leverancier BV', countryCode: 'NL', bankAccount: $iban),
+    lines: [
+        new PurchaseInvoiceLine(
+            lineAmount: '100.00', // exclusief btw
+            vatType: $vatType, // uit de btw-instellingen van de administratie
+            vatDescription: $vatDescription,
+            glAccountCode: '45000',
+        ),
+    ],
+    document: new AttachedDocument('factuur.pdf', $pdf),
+);
+
+$xml = $connector->send(new ProcessPurchaseInvoices($sessionId, $administrationId, [$invoice]))->body();
+```
+
+`bankAccount` is verplicht bij `PurchasePaymentMethod::ElectronicTransfer`, en
+dat is de standaard.
+
+## Bedragen
+
+Bedragen zijn strings met een punt en hoogstens 2 decimalen, `quantity` mag er 4
+hebben. De SDK rondt niet af: bij meer decimalen volgt een exception. Rond een
+float dus zelf af, bijvoorbeeld met `number_format($bedrag, 2, '.', '')`.
+
+Voor `salesPrice` is die grens een bewuste veilige keuze: de bronnen van de
+leverancier spreken elkaar tegen, zie [Nog niet bewezen](#nog-niet-bewezen).
+
+## Let op
+
+- Een onbekende of lege `currency` wordt bij de service stil EUR.
+- Een onbekende `glAccountCode` wordt bij de service stil een
+  standaardrekening. Controleer de code vooraf.
+- Een onbekende `productDescription` maakt een nieuw verkoopartikel aan. De
+  service kapt de omschrijving af op 60 tekens en eist dat die uniek is.
+- Wijken prijs, btw-percentage of grootboekrekening af van het bestaande
+  artikel, dan gelden voor deze factuur de gegevens die je meestuurt. Ze kunnen
+  ook op het artikel zelf worden opgeslagen, zie
+  [Nog niet bewezen](#nog-niet-bewezen).
+- Bij een bekende `code` van een contact overschrijven de adresgegevens uit de
+  factuur altijd het opgeslagen adres. Laat een adresveld weg om het te behouden.
+
+## Timeout
+
+Saloon wacht standaard 30 seconden op een antwoord. Met veel facturen of grote
+documenten kan dat te kort zijn:
+
+```php
+$connector->config()->add('timeout', 120);
+```
+
+Na een timeout is onbekend of de facturen zijn geboekt. Controleer dat in de
+administratie voordat je ze opnieuw verstuurt.
+
+## Fouten
+
+Elke fout is een `NmbrsAccountingException`.
+
+| Situatie | `status` | `faultString` |
+|---|---|---|
+| Veld ontbreekt of klopt niet, er is niets verstuurd | `null` | `null` |
+| Geen antwoord. Of de facturen zijn verwerkt is onbekend | `null` | `null` |
+| HTTP-fout zonder SOAP-fout | HTTP-status | `null` |
+| SOAP-fout | HTTP-status | tekst van de service |
+| Onleesbaar antwoord op verkoopfacturen, bij `dto()` | `null` | `null` |
+
+Een exception bevat geen sessie-id, request-body of document. `faultString` is
+tekst van de service en kan een factuurveld herhalen, dus log die niet zomaar.
+Dit geldt voor `send()`. `sendAsync()` en pools van Saloon geven Saloons eigen
+exceptions, met de hele request erin. Een dump van Saloons `Response` bevat ook
+de verstuurde body.
+
+## Nog niet bewezen
+
+Deze punten staan niet of tegenstrijdig in de documentatie van de leverancier en
+zijn niet getest tegen een echte administratie:
+
+- Welk `vatType` een Nederlandse inkoopregel nodig heeft. De gepubliceerde tabel
+  geldt voor verkoop.
+- Creditnota's voor inkoop: of negatieve bedragen werken.
+- Het antwoord op inkoopfacturen. Er is één voorbeeld van een geslaagde factuur,
+  geen schema en geen voorbeeld van een fout.
+- Het antwoord op een geweigerde verkoopfactuur. De leverancier publiceert alleen
+  voorbeelden van geslaagde facturen. Dat een weigering met HTTP 200 komt volgt
+  uit het schema van het antwoord.
+- Of `SalesPrice` meer dan 2 decimalen mag hebben. Het huidige schema staat 14
+  cijfers met 4 decimalen toe en accepteert `-68.1525`. De foutenlijst van de
+  leverancier noemt juist die waarde geweigerd, met hoogstens 2 decimalen als
+  regel.
+- Of een afwijkende prijs, btw-percentage of grootboekrekening op een bestaand
+  verkoopartikel wordt opgeslagen. De ene pagina van de leverancier zegt dat de
+  nieuwe gegevens worden vastgelegd, een andere dat ze in de huidige factuur
+  worden opgenomen. Voor de grootboekrekening staat er ook dat het artikel niet wijzigt.
+- Wat er gebeurt met een factuurnummer dat al bestaat.
+- Wat er gebeurt met een factuurdatum in een afgesloten boekjaar.
+- Welke inlogmethode bij de Client-ID en Client-Secret van de Purchase-webservice
+  hoort.
+- Hoe een SOAP-fout van de service eruitziet. De SDK leest alleen de standaard
+  `faultstring` van SOAP 1.1.
+- Wat `disableAutoCorrect` doet bij `ProcessPurchaseInvoices`. De WSDL noemt het
+  veld optioneel, de SDK stuurt het niet mee.
+
+## Bronnen
+
+- Toegang tot de Purchase-webservice: [supportpagina van Nmbrs Accounting](https://support.accounting.nmbrs.com/nl/webservices-koppelingen/purchase-webservice/purchase-webservice)
+- WSDL: [Sales](https://api.yukiworks.nl/ws/Sales.asmx?WSDL) en [Purchase](https://api.yukiworks.nl/ws/Purchase.asmx?WSDL)
+- Schema's: [SalesInvoices.xsd](https://api.yukiworks.nl/schemas/SalesInvoices.xsd) en [PurchaseInvoices.xsd](https://api.yukiworks.nl/schemas/PurchaseInvoices.xsd)
+
+## Tests
+
+```bash
+composer install
+composer test
+```
+
+De schema's van de leverancier staan niet in deze repository. `composer test`
+haalt ze eerst op met `composer schemas` en controleert de sha256. Wijzigt de
+leverancier een schema, dan stopt het commando met een fout: vergelijk dan het
+nieuwe schema met de SDK en pas de hash aan in `tests/fetch-schemas.php`. Na
+`composer schemas` werkt ook `vendor/bin/pest`.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <soap:Body>
+        <ProcessSalesInvoicesResponse xmlns="http://www.theyukicompany.com/">
+            <ProcessSalesInvoicesResult>
+                <SalesInvoicesImportResponse xmlns="urn:xmlns:http://www.theyukicompany.com:salesinvoicesresponse">
+                    <TimeStamp xmlns="">2026-01-15</TimeStamp>
+                    <AdministrationId xmlns="">11111111-1111-4111-8111-111111111111</AdministrationId>
+                    <TotalSucceeded xmlns="">1</TotalSucceeded>
+                    <TotalFailed xmlns="">0</TotalFailed>
+                    <TotalSkipped xmlns="">0</TotalSkipped>
+                    <Invoice xmlns="">
+                        <Succeeded>true</Succeeded>
+                        <Processed>true</Processed>
+                        <EmailSent>false</EmailSent>
+                        <Reference>VF-0001</Reference>
+                        <Subject>Testfactuur - 1</Subject>
+                        <Contact>Voorbeeld BV</Contact>
+                        <Message></Message>
+                    </Invoice>
+                </SalesInvoicesImportResponse>
+            </ProcessSalesInvoicesResult>
+        </ProcessSalesInvoicesResponse>
+    </soap:Body>
+</soap:Envelope>

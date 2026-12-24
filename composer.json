@@ -1,0 +1,69 @@
+{
+    "name": "qopli/nmbrs-accounting-api",
+    "description": "Dunne PHP-SDK voor Nmbrs Accounting (voorheen Yuki): verkoop- en inkoopfacturen als SOAP-request met Saloon v4.",
+    "keywords": [
+        "qopli",
+        "nmbrs",
+        "nmbrs-accounting",
+        "yuki",
+        "saloon",
+        "api-client"
+    ],
+    "homepage": "https://github.com/emeqhq/qopli-nmbrs-accounting-api",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Emeq",
+            "email": "info@emeq.nl",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "ext-dom": "*",
+        "ext-libxml": "*",
+        "ext-mbstring": "*",
+        "saloonphp/saloon": "^4.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.14",
+        "pestphp/pest": "^3.0||^4.0",
+        "pestphp/pest-plugin-arch": "^3.0||^4.0",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Qopli\\NmbrsAccountingApi\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Qopli\\NmbrsAccountingApi\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "analyse": "vendor/bin/phpstan analyse",
+        "schemas": "@php tests/fetch-schemas.php",
+        "test": [
+            "@schemas",
+            "vendor/bin/pest"
+        ],
+        "test-coverage": [
+            "@schemas",
+            "vendor/bin/pest --coverage"
+        ],
+        "format": "vendor/bin/pint"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

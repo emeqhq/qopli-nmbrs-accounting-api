@@ -1,0 +1,23 @@
+# Composer Related
+composer.lock
+/vendor
+
+# Caches
+.phpunit.cache
+.phpunit.result.cache
+/build
+
+# Schema's van de leverancier, opgehaald met composer schemas
+/tests/Fixtures/*.xsd
+
+# Editors
+/.idea
+/.fleet
+/.vscode
+
+# Misc
+phpunit.xml
+phpstan.neon
+/coverage
+
+.env

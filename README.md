@@ -53,6 +53,7 @@ foreach ($connector->send(new Administrations($sessionId))->dto() as $administra
 |---|---|
 | `Authenticate` | sessie-id voor verkoop en lezen |
 | `AuthenticateClient` | sessie-id voor inkoop |
+| `SetLanguage` | `null`; zet de taal van een sessie, bijvoorbeeld `nl` voor Nederlandse namen in `ActiveVATCodesList` |
 | `Administrations` | `list<Administration>` |
 | `GetGLAccountScheme` | `list<GlAccount>`, ook uitgeschakelde rekeningen |
 | `ActiveVATCodesList` | `list<VatCode>`, zonder onderscheid tussen verkoop en inkoop |

@@ -2,6 +2,11 @@
 
 Alle noemenswaardige wijzigingen aan `qopli/nmbrs-accounting-api`. Volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en [Semantic Versioning](https://semver.org/lang/nl/).
 
+## [0.3.0] - 2026-12-29
+
+### Added
+- `SetLanguage`: de taal van een sessie. Zonder deze aanroep geeft `ActiveVATCodesList` Engelse namen, terwijl een inkoopfactuur een btw-code als "Niet aftrekbaar" alleen op de Nederlandse naam vindt.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

@@ -31,6 +31,15 @@ it('shows a failed invoice next to a booked one in an http 200', function (): vo
         ->and($result->invoices[1])->toEqual(new SalesInvoiceResult(false, false, 'VF-0002', 'Testfactuur - 2', 'Onbekende btw-code & percentage'));
 });
 
+it('keeps the totals of a response without invoices', function (): void {
+    $xml    = (string) preg_replace('#<Invoice[ >].*</Invoice>#s', '', salesResponse());
+    $result = sendSales(MockResponse::make($xml))->dto();
+
+    expect($xml)->not->toContain('<Invoice')
+        ->and($result->totalSucceeded)->toBe(1)
+        ->and($result->invoices)->toBe([]);
+});
+
 it('refuses a response it cannot read', function (string $body): void {
     $response = sendSales(MockResponse::make($body));
 

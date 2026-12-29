@@ -33,7 +33,7 @@ final class ProcessSalesInvoices extends SoapRequest
     ) {
         Field::required('SalesInvoice', $invoices);
 
-        parent::__construct($sessionId, $administrationId, 'ProcessSalesInvoices', SalesInvoicesXml::build($invoices));
+        parent::__construct('ProcessSalesInvoices', ['sessionId' => $sessionId, 'administrationId' => $administrationId], SalesInvoicesXml::build($invoices));
     }
 
     public function resolveEndpoint(): string

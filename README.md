@@ -2,8 +2,9 @@
 
 Dunne PHP-SDK voor Nmbrs Accounting (voorheen Yuki). Zet verkoop- en
 inkoopfacturen om naar het SOAP/XML-formaat van de Sales- en de
-Purchase-webservice en verstuurt ze met Saloon. HTTP en DTO's, geen opslag en
-geen boekhoudkundige keuzes.
+Purchase-webservice en verstuurt ze met Saloon. Logt in en leest de gegevens die
+je daarvoor nodig hebt. HTTP en DTO's, geen opslag en geen boekhoudkundige
+keuzes.
 
 Dit is geen product van Nmbrs of Yuki.
 
@@ -19,16 +20,49 @@ Dit is geen product van Nmbrs of Yuki.
 - Verplichte velden controleren voordat er iets wordt verstuurd, ook velden die
   alleen in de toelichting van het schema verplicht heten.
 - Het antwoord op verkoopfacturen lezen, met de uitkomst per factuur.
+- Inloggen met een API-sleutel, voor inkoop samen met Client-ID en Client-Secret.
+- Administraties, grootboekrekeningen, btw-codes, contacten en boekingsregels
+  lezen.
 
 ## Wat het nog niet doet
 
-- Inloggen. De host haalt het sessie-id op en geeft het mee.
+- Het sessie-id bewaren of vernieuwen. Dat doet de host.
 - Het antwoord op inkoopfacturen lezen. De ruwe XML staat in `$response->body()`.
-- Grootboekrekeningen, btw-codes en contacten opvragen, memoriaalboekingen en
-  het archief.
+- Memoriaalboekingen en het archief.
 - Opnieuw proberen en rekening houden met de daglimiet.
 - Velden zoals terugkerende facturen, Peppol, kortingen, prijslijsten,
   contactpersonen en het aftrekbare deel van de btw.
+
+## Inloggen en lezen
+
+```php
+use Qopli\NmbrsAccountingApi\Enums\Server;
+use Qopli\NmbrsAccountingApi\Http\NmbrsAccountingConnector;
+use Qopli\NmbrsAccountingApi\Http\Request\Administrations;
+use Qopli\NmbrsAccountingApi\Http\Request\Authenticate;
+use Qopli\NmbrsAccountingApi\Http\Request\GetGLAccountScheme;
+
+$connector = new NmbrsAccountingConnector(Server::Netherlands);
+$sessionId = $connector->send(new Authenticate($accessKey))->dto();
+
+foreach ($connector->send(new Administrations($sessionId))->dto() as $administration) {
+    $accounts = $connector->send(new GetGLAccountScheme($sessionId, $administration->id))->dto();
+}
+```
+
+| Request | `dto()` |
+|---|---|
+| `Authenticate` | sessie-id voor verkoop en lezen |
+| `AuthenticateClient` | sessie-id voor inkoop |
+| `Administrations` | `list<Administration>` |
+| `GetGLAccountScheme` | `list<GlAccount>`, ook uitgeschakelde rekeningen |
+| `ActiveVATCodesList` | `list<VatCode>`, zonder onderscheid tussen verkoop en inkoop |
+| `GetSuppliersAndCustomers` | `list<ContactRecord>`, alleen actieve, per pagina |
+| `GetTransactionDetails` | `list<Transaction>`, met `documentReference` van het document |
+
+Een sessie-id is volgens de leverancier 24 uur geldig, of tot je de verbinding
+sluit. Bewaar het versleuteld en hergebruik het: elke aanroep telt mee voor de daglimiet van 1000 per domein, over
+alle gekoppelde software samen.
 
 ## Verkoopfactuur
 
@@ -85,8 +119,8 @@ negatief totaal wordt volgens de leverancier een creditnota.
 
 Voor de Purchase-webservice heb je naast de API-sleutel een Client-ID en
 Client-Secret nodig. Vraag die vooraf per e-mail aan bij de support van Nmbrs
-Accounting, zie de [Bronnen](#bronnen). De SDK logt niet in: ze horen bij het
-ophalen van het sessie-id door de host.
+Accounting, zie de [Bronnen](#bronnen). Haal het sessie-id voor inkoop op met
+`AuthenticateClient`. Het Client-Secret verloopt volgens de leverancier na een jaar.
 
 ```php
 use Qopli\NmbrsAccountingApi\Data\PurchaseInvoice;
@@ -148,8 +182,8 @@ documenten kan dat te kort zijn:
 $connector->config()->add('timeout', 120);
 ```
 
-Na een timeout is onbekend of de facturen zijn geboekt. Controleer dat in de
-administratie voordat je ze opnieuw verstuurt.
+Na een timeout is onbekend of de facturen zijn geboekt. Controleer dat met
+`GetTransactionDetails` voordat je ze opnieuw verstuurt.
 
 ## Fouten
 
@@ -158,12 +192,12 @@ Elke fout is een `NmbrsAccountingException`.
 | Situatie | `status` | `faultString` |
 |---|---|---|
 | Veld ontbreekt of klopt niet, er is niets verstuurd | `null` | `null` |
-| Geen antwoord. Of de facturen zijn verwerkt is onbekend | `null` | `null` |
+| Geen antwoord. Of de aanroep is verwerkt is onbekend | `null` | `null` |
 | HTTP-fout zonder SOAP-fout | HTTP-status | `null` |
 | SOAP-fout | HTTP-status | tekst van de service |
-| Onleesbaar antwoord op verkoopfacturen, bij `dto()` | `null` | `null` |
+| Onleesbaar antwoord, bij `dto()` | `null` | `null` |
 
-Een exception bevat geen sessie-id, request-body of document. `faultString` is
+Een exception bevat geen sleutel, sessie-id, request-body of document. `faultString` is
 tekst van de service en kan een factuurveld herhalen, dus log die niet zomaar.
 Dit geldt voor `send()`. `sendAsync()` en pools van Saloon geven Saloons eigen
 exceptions, met de hele request erin. Een dump van Saloons `Response` bevat ook
@@ -192,8 +226,18 @@ zijn niet getest tegen een echte administratie:
   worden opgenomen. Voor de grootboekrekening staat er ook dat het artikel niet wijzigt.
 - Wat er gebeurt met een factuurnummer dat al bestaat.
 - Wat er gebeurt met een factuurdatum in een afgesloten boekjaar.
-- Welke inlogmethode bij de Client-ID en Client-Secret van de Purchase-webservice
-  hoort.
+- Of `AuthenticateClient` de inlogmethode is die de Purchase-webservice vraagt. De
+  WSDL biedt hem aan, de documentatie noemt hem niet bij inkoop.
+- Of een sessie-id van `AuthenticateClient` ook voor verkoop en lezen geldt.
+- Wat inloggen met een onjuiste sleutel teruggeeft.
+- Wat `financialMode` betekent bij `GetTransactionDetails`. De SDK stuurt `1`, zoals
+  het voorbeeld van de leverancier.
+- Of `documentReference` bij `GetTransactionDetails` het factuurnummer is dat je als
+  `reference` verstuurde. Het voorbeeld van de leverancier toont alleen `test`.
+- Hoeveel contacten `GetSuppliersAndCustomers` per pagina geeft. Blijf doorvragen
+  tot een pagina leeg is.
+- Of de einddatum van `GetTransactionDetails` meetelt, en hoe snel een nieuwe
+  factuur daar zichtbaar is. Ook of een factuur die nog niet is verwerkt erin staat.
 - Hoe een SOAP-fout van de service eruitziet. De SDK leest alleen de standaard
   `faultstring` van SOAP 1.1.
 - Wat `disableAutoCorrect` doet bij `ProcessPurchaseInvoices`. De WSDL noemt het
@@ -202,7 +246,8 @@ zijn niet getest tegen een echte administratie:
 ## Bronnen
 
 - Toegang tot de Purchase-webservice: [supportpagina van Nmbrs Accounting](https://support.accounting.nmbrs.com/nl/webservices-koppelingen/purchase-webservice/purchase-webservice)
-- WSDL: [Sales](https://api.yukiworks.nl/ws/Sales.asmx?WSDL) en [Purchase](https://api.yukiworks.nl/ws/Purchase.asmx?WSDL)
+- WSDL: [Sales](https://api.yukiworks.nl/ws/Sales.asmx?WSDL), [Purchase](https://api.yukiworks.nl/ws/Purchase.asmx?WSDL), [AccountingInfo](https://api.yukiworks.nl/ws/AccountingInfo.asmx?WSDL), [VAT](https://api.yukiworks.nl/ws/VAT.asmx?WSDL) en [Contact](https://api.yukiworks.nl/ws/Contact.asmx?WSDL)
+- Voorbeelden van aanroepen en antwoorden: [Postman-documentatie](https://documenter.getpostman.com/view/12207912/UVCBB51L)
 - Schema's: [SalesInvoices.xsd](https://api.yukiworks.nl/schemas/SalesInvoices.xsd) en [PurchaseInvoices.xsd](https://api.yukiworks.nl/schemas/PurchaseInvoices.xsd)
 
 ## Tests

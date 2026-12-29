@@ -9,7 +9,7 @@ use Saloon\Exceptions\Request\FatalRequestException;
 use SensitiveParameter;
 
 /**
- * Elke fout uit deze SDK. Draagt nooit het sessie-id, de request-body of het document.
+ * Elke fout uit deze SDK. Draagt nooit een sleutel, het sessie-id, de request-body of het document.
  * `faultString` is tekst van de service en kan een factuurveld herhalen: log hem niet zomaar.
  */
 final class NmbrsAccountingException extends RuntimeException
@@ -46,6 +46,6 @@ final class NmbrsAccountingException extends RuntimeException
     {
         preg_match('/^cURL error (\d+)/', $cause->getMessage(), $matches);
 
-        return new self(sprintf('Geen antwoord van Nmbrs Accounting op %s (cURL-fout %s). Of de facturen zijn verwerkt is onbekend.', $operation, $matches[1] ?? 'onbekend'));
+        return new self(sprintf('Geen antwoord van Nmbrs Accounting op %s (cURL-fout %s). Of de aanroep is verwerkt is onbekend.', $operation, $matches[1] ?? 'onbekend'));
     }
 }

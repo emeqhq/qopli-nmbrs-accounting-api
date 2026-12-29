@@ -2,7 +2,7 @@
 
 Alle noemenswaardige wijzigingen aan `qopli/nmbrs-accounting-api`. Volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en [Semantic Versioning](https://semver.org/lang/nl/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-29
 
 ### Added
 - `ProcessSalesInvoices` en `ProcessPurchaseInvoices` als SOAP 1.1-request voor de Nederlandse en de Belgische server.

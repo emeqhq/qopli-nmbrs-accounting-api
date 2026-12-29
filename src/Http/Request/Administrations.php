@@ -47,6 +47,7 @@ final class Administrations extends SoapRequest
                 active: $item->boolean('Active'),
                 cocNumber: $item->text('CoCNumber'),
                 vatNumber: $item->text('VATNumber'),
+                startDate: $item->date('StartDate'),
             ),
             ResponseElement::list($response->body(), 'Administrations', 'Administration'),
         );

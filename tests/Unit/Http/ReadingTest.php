@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Qopli\NmbrsAccountingApi\Data\Administration;
 use Qopli\NmbrsAccountingApi\Data\ContactRecord;
 use Qopli\NmbrsAccountingApi\Data\GlAccount;
+use Qopli\NmbrsAccountingApi\Data\OutstandingItem;
 use Qopli\NmbrsAccountingApi\Data\Transaction;
 use Qopli\NmbrsAccountingApi\Data\VatCode;
+use Qopli\NmbrsAccountingApi\Enums\ContactRole;
 use Qopli\NmbrsAccountingApi\Enums\ContactSearchOption;
 use Qopli\NmbrsAccountingApi\Enums\Server;
 use Qopli\NmbrsAccountingApi\Exceptions\NmbrsAccountingException;
@@ -18,6 +20,8 @@ use Qopli\NmbrsAccountingApi\Http\Request\AuthenticateClient;
 use Qopli\NmbrsAccountingApi\Http\Request\GetGLAccountScheme;
 use Qopli\NmbrsAccountingApi\Http\Request\GetSuppliersAndCustomers;
 use Qopli\NmbrsAccountingApi\Http\Request\GetTransactionDetails;
+use Qopli\NmbrsAccountingApi\Http\Request\OutstandingCreditorItems;
+use Qopli\NmbrsAccountingApi\Http\Request\OutstandingDebtorItems;
 use Qopli\NmbrsAccountingApi\Http\Request\SetLanguage;
 use Qopli\NmbrsAccountingApi\Http\Request\SoapRequest;
 use Saloon\Http\Faking\MockClient;
@@ -66,13 +70,19 @@ function readingCalls(): array
         'language' => [fn () => new SetLanguage(SESSION_ID, 'nl'), 'VAT', 'SetLanguage', [
             'sessionID' => SESSION_ID, 'language' => 'nl',
         ]],
-        'contacts' => [fn () => new GetSuppliersAndCustomers(SESSION_ID, DOMAIN_ID, ContactSearchOption::Name, 'Jansen & Zn', 2), 'Contact', 'GetSuppliersAndCustomers', [
+        'contacts' => [fn () => new GetSuppliersAndCustomers(SESSION_ID, DOMAIN_ID, ContactSearchOption::Name, 'Jansen & Zn', 2, ContactRole::Supplier), 'Contact', 'GetSuppliersAndCustomers', [
             'sessionID'     => SESSION_ID, 'domainID' => DOMAIN_ID, 'searchOption' => 'Name', 'searchValue' => 'Jansen & Zn', 'sortOrder' => 'CreatedAsc',
-            'modifiedAfter' => '', 'active' => 'Active', 'pageNumber' => '2', 'contactType' => 'Both',
+            'modifiedAfter' => '', 'active' => 'Active', 'pageNumber' => '2', 'contactType' => 'Supplier',
         ]],
         'transactions' => [fn () => new GetTransactionDetails(SESSION_ID, ADMIN_ID, $from, $until), 'AccountingInfo', 'GetTransactionDetails', [
             'sessionID' => SESSION_ID, 'administrationID' => ADMIN_ID, 'GLAccountCode' => '',
             'StartDate' => '2026-01-15T00:00:00', 'EndDate' => '2026-01-16T00:00:00', 'financialMode' => '1',
+        ]],
+        'open sales' => [fn () => new OutstandingDebtorItems(SESSION_ID, ADMIN_ID), 'Accounting', 'OutstandingDebtorItems', [
+            'sessionID' => SESSION_ID, 'administrationID' => ADMIN_ID, 'includeBankTransactions' => 'false', 'sortOrder' => 'DateAsc',
+        ]],
+        'open purchases' => [fn () => new OutstandingCreditorItems(SESSION_ID, ADMIN_ID), 'Accounting', 'OutstandingCreditorItems', [
+            'sessionID' => SESSION_ID, 'administrationID' => ADMIN_ID, 'includeBankTransactions' => 'false', 'sortOrder' => 'DateAsc',
         ]],
     ];
 }
@@ -162,10 +172,10 @@ it('refuses a login without a session id', function (string $content): void {
 })->with(['', 'Invalid access key'])->throws(NmbrsAccountingException::class, 'AuthenticateResult is leeg of onleesbaar');
 
 it('reads administrations', function (): void {
-    $xml = '<Administrations xmlns=""><Administration ID="' . ADMIN_ID . '"><Name>Voorbeeld BV</Name><CoCNumber>12345678</CoCNumber><DomainID>' . DOMAIN_ID . '</DomainID><Active>true</Active></Administration></Administrations>';
+    $xml = '<Administrations xmlns=""><Administration ID="' . ADMIN_ID . '"><Name>Voorbeeld BV</Name><CoCNumber>12345678</CoCNumber><DomainID>' . DOMAIN_ID . '</DomainID><Active>true</Active><StartDate>2026-01-01</StartDate></Administration></Administrations>';
 
     expect(read(new Administrations(SESSION_ID), listResponse('Administrations', $xml)))
-        ->toEqual([new Administration(ADMIN_ID, 'Voorbeeld BV', DOMAIN_ID, true, '12345678', '')]);
+        ->toEqual([new Administration(ADMIN_ID, 'Voorbeeld BV', DOMAIN_ID, true, '12345678', '', new DateTimeImmutable('2026-01-01'))]);
 });
 
 it('reads ledger accounts, disabled ones included', function (): void {
@@ -187,19 +197,28 @@ it('reads vat codes with and without a period', function (): void {
 });
 
 it('reads contacts', function (): void {
-    $xml = '<Contacts xmlns=""><Contact ID="c-1"><Type>Company</Type><Code>CL0005</Code><Name>Voorbeeld</Name><Postcode>1234AB</Postcode><City>Utrecht</City><Country>NL</Country><IsSupplier>True</IsSupplier><IsCustomer>False</IsCustomer></Contact></Contacts>';
+    $xml = '<Contacts xmlns=""><Contact ID="c-1"><Type>Company</Type><Code>CL0005</Code><Name>Voorbeeld</Name><Postcode>1234AB</Postcode><City>Utrecht</City><Country>NL</Country><IsSupplier>True</IsSupplier><IsCustomer>False</IsCustomer><EMailWork>info@voorbeeld.test</EMailWork><VATNumber>NL000099998B57</VATNumber></Contact></Contacts>';
 
     expect(read(new GetSuppliersAndCustomers(SESSION_ID, DOMAIN_ID), listResponse('GetSuppliersAndCustomers', $xml)))
-        ->toEqual([new ContactRecord('c-1', 'CL0005', 'Voorbeeld', '1234AB', 'Utrecht', 'NL', true, false)]);
+        ->toEqual([new ContactRecord('c-1', 'CL0005', 'Voorbeeld', '1234AB', 'Utrecht', 'NL', true, false, 'NL000099998B57', 'info@voorbeeld.test')]);
 });
 
 it('reads transactions with the reference of the invoice', function (): void {
     $xml = '<TransactionInfo><id>t-1</id><transactionDate>2026-01-15T00:00:00</transactionDate><description>Factuur</description><transactionAmount>-121.00</transactionAmount><currency>EUR</currency>'
-        . '<fullName>Voorbeeld</fullName><glAccountCode>13000</glAccountCode><documentID>d-1</documentID><documentReference>VF-0001</documentReference><documentType>Sales invoice</documentType></TransactionInfo>';
+        . '<fullName>Voorbeeld</fullName><glAccountCode>13000</glAccountCode><documentID>d-1</documentID><documentReference>VF-0001</documentReference><documentType>Sales invoice</documentType><documentFolder>TRMSales</documentFolder><contactID>c-1</contactID></TransactionInfo>';
     $day = new DateTimeImmutable('2026-01-15');
 
     expect(read(new GetTransactionDetails(SESSION_ID, ADMIN_ID, $day, $day), listResponse('GetTransactionDetails', $xml)))
-        ->toEqual([new Transaction('t-1', $day, 'Factuur', '-121.00', 'EUR', '', 'Voorbeeld', '13000', 'd-1', 'VF-0001', 'Sales invoice')]);
+        ->toEqual([new Transaction('t-1', $day, 'Factuur', '-121.00', 'EUR', '', 'Voorbeeld', '13000', 'd-1', 'VF-0001', 'Sales invoice', 'c-1', 'TRMSales')]);
+});
+
+it('reads open items', function (): void {
+    $xml = '<OutstandingCreditorItems xmlns=""><Item ID="i-1"><Date>2026-12-14</Date><Description>Termijn 1</Description><Contact>Voorbeeld</Contact><ContactID>c-1</ContactID><OpenAmount>21.00</OpenAmount><OriginalAmount>121.00</OriginalAmount>'
+        . '<Type ID="2">Inkoopfactuur</Type><Reference>LEV-1</Reference><DueDate>2027-01-16</DueDate><DocumentID>d-1</DocumentID><ContactID>c-1</ContactID></Item></OutstandingCreditorItems>';
+
+    expect(read(new OutstandingCreditorItems(SESSION_ID, ADMIN_ID), listResponse('OutstandingCreditorItems', $xml)))->toEqual([
+        new OutstandingItem('i-1', new DateTimeImmutable('2026-12-14'), 'Termijn 1', 'c-1', 'Voorbeeld', '21.00', '121.00', 'LEV-1', new DateTimeImmutable('2027-01-16'), 'd-1'),
+    ])->and(read(new OutstandingDebtorItems(SESSION_ID, ADMIN_ID), listResponse('OutstandingDebtorItems', '<OutstandingDebtorItems xmlns=""/>')))->toBe([]);
 });
 
 it('tells an empty list from an unreadable response', function (): void {

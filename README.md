@@ -19,7 +19,7 @@ Dit is geen product van Nmbrs of Yuki.
   de XML tegen `SalesInvoices.xsd` en `PurchaseInvoices.xsd`.
 - Verplichte velden controleren voordat er iets wordt verstuurd, ook velden die
   alleen in de toelichting van het schema verplicht heten.
-- Het antwoord op verkoopfacturen lezen, met de uitkomst per factuur.
+- Het antwoord op verkoop- en inkoopfacturen lezen, met de uitkomst per factuur.
 - Inloggen met een API-sleutel, voor inkoop samen met Client-ID en Client-Secret.
 - Administraties, grootboekrekeningen, btw-codes, contacten en boekingsregels
   lezen.
@@ -27,7 +27,6 @@ Dit is geen product van Nmbrs of Yuki.
 ## Wat het nog niet doet
 
 - Het sessie-id bewaren of vernieuwen. Dat doet de host.
-- Het antwoord op inkoopfacturen lezen. De ruwe XML staat in `$response->body()`.
 - Memoriaalboekingen en het archief.
 - Opnieuw proberen en rekening houden met de daglimiet.
 - Velden zoals terugkerende facturen, Peppol, kortingen, prijslijsten,
@@ -144,8 +143,11 @@ $invoice = new PurchaseInvoice(
     document: new AttachedDocument('factuur.pdf', $pdf),
 );
 
-$xml = $connector->send(new ProcessPurchaseInvoices($sessionId, $administrationId, [$invoice]))->body();
+$result = $connector->send(new ProcessPurchaseInvoices($sessionId, $administrationId, [$invoice]))->dto();
 ```
+
+Lees het antwoord zoals bij verkoop: controleer `totalFailed` en `succeeded`. Een
+geweigerde inkoopfactuur is nog niet gezien, zie [Nog niet bewezen](#nog-niet-bewezen).
 
 `bankAccount` is verplicht bij `PurchasePaymentMethod::ElectronicTransfer`, en
 dat is de standaard.

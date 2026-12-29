@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Qopli\NmbrsAccountingApi\Http\Request;
 
 use Qopli\NmbrsAccountingApi\Data\Field;
+use Qopli\NmbrsAccountingApi\Data\InvoicesResult;
 use Qopli\NmbrsAccountingApi\Data\PurchaseInvoice;
 use Qopli\NmbrsAccountingApi\Exceptions\NmbrsAccountingException;
+use Qopli\NmbrsAccountingApi\Xml\InvoicesResponse;
 use Qopli\NmbrsAccountingApi\Xml\PurchaseInvoicesXml;
+use Saloon\Http\Response;
 use SensitiveParameter;
 
 /**
@@ -36,5 +39,13 @@ final class ProcessPurchaseInvoices extends SoapRequest
     public function resolveEndpoint(): string
     {
         return 'Purchase.asmx';
+    }
+
+    /**
+     * @throws NmbrsAccountingException
+     */
+    public function createDtoFromResponse(#[SensitiveParameter] Response $response): InvoicesResult
+    {
+        return InvoicesResponse::parse($response->body(), 'PurchaseInvoices');
     }
 }

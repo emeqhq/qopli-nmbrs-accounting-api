@@ -2,6 +2,14 @@
 
 Alle noemenswaardige wijzigingen aan `qopli/nmbrs-accounting-api`. Volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en [Semantic Versioning](https://semver.org/lang/nl/).
 
+## [0.2.0] - 2026-12-29
+
+### Added
+- `ProcessPurchaseInvoices` leest het antwoord: `dto()` geeft de uitkomst per inkoopfactuur, naar het voorbeeld van de leverancier.
+
+### Changed
+- **Breaking:** `SalesInvoicesResult` heet nu `InvoicesResult` en `SalesInvoiceResult` heet `InvoiceResult`, omdat de SDK bij verkoop en inkoop dezelfde velden leest.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added

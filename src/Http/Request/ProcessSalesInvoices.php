@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Qopli\NmbrsAccountingApi\Http\Request;
 
 use Qopli\NmbrsAccountingApi\Data\Field;
+use Qopli\NmbrsAccountingApi\Data\InvoicesResult;
 use Qopli\NmbrsAccountingApi\Data\SalesInvoice;
-use Qopli\NmbrsAccountingApi\Data\SalesInvoicesResult;
 use Qopli\NmbrsAccountingApi\Exceptions\NmbrsAccountingException;
-use Qopli\NmbrsAccountingApi\Xml\SalesInvoicesResponse;
+use Qopli\NmbrsAccountingApi\Xml\InvoicesResponse;
 use Qopli\NmbrsAccountingApi\Xml\SalesInvoicesXml;
 use Saloon\Http\Response;
 use SensitiveParameter;
@@ -44,8 +44,8 @@ final class ProcessSalesInvoices extends SoapRequest
     /**
      * @throws NmbrsAccountingException
      */
-    public function createDtoFromResponse(#[SensitiveParameter] Response $response): SalesInvoicesResult
+    public function createDtoFromResponse(#[SensitiveParameter] Response $response): InvoicesResult
     {
-        return SalesInvoicesResponse::parse($response->body());
+        return InvoicesResponse::parse($response->body(), 'SalesInvoices');
     }
 }

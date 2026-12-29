@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Qopli\NmbrsAccountingApi\Data;
 
 /**
- * Antwoord op ProcessSalesInvoices. Uit het schema van het antwoord volgt dat een geweigerde factuur
+ * Antwoord op ProcessSalesInvoices en ProcessPurchaseInvoices. Uit het schema van het verkoopantwoord volgt dat een geweigerde factuur
  * hier met HTTP 200 in kan staan; dat is nog niet bewezen. Controleer `totalFailed` en `succeeded`.
  */
-final readonly class SalesInvoicesResult
+final readonly class InvoicesResult
 {
     /**
-     * @param  list<SalesInvoiceResult>  $invoices
+     * @param  list<InvoiceResult>  $invoices
      */
     public function __construct(
         public int $totalSucceeded,

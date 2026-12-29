@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+    <soap:Body>
+        <ProcessPurchaseInvoicesResponse xmlns="http://www.theyukicompany.com/">
+            <ProcessPurchaseInvoicesResult>
+                <PurchaseInvoicesImportResponse xmlns="urn:xmlns:http://www.theyukicompany.com:purchaseinvoicesresponse">
+                    <TimeStamp xmlns="">2023-01-03</TimeStamp>
+                    <AdministrationId xmlns="">...</AdministrationId>
+                    <TotalSucceeded xmlns="">1</TotalSucceeded>
+                    <TotalFailed xmlns="">0</TotalFailed>
+                    <TotalSkipped xmlns="">0</TotalSkipped>
+                    <Invoice xmlns="">
+                        <Succeeded>true</Succeeded>
+                        <Processed>true</Processed>
+                        <Reference>200052</Reference>
+                        <Subject>200052</Subject>
+                        <Contact>Leverancier USD</Contact>
+                        <Message/>
+                    </Invoice>
+                </PurchaseInvoicesImportResponse>
+            </ProcessPurchaseInvoicesResult>
+        </ProcessPurchaseInvoicesResponse>
+    </soap:Body>
+</soap:Envelope>

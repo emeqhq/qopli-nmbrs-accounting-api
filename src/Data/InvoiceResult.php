@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Qopli\NmbrsAccountingApi\Data;
 
 /**
- * Uitkomst van één verkoopfactuur. `message` is leeg als de service niets meldt.
+ * Uitkomst van één verkoop- of inkoopfactuur. `message` is leeg als de service niets meldt.
  */
-final readonly class SalesInvoiceResult
+final readonly class InvoiceResult
 {
     public function __construct(
         public bool $succeeded,

@@ -10,6 +10,7 @@ use Qopli\NmbrsAccountingApi\Data\SalesInvoice;
 use Qopli\NmbrsAccountingApi\Data\SalesInvoiceLine;
 use Qopli\NmbrsAccountingApi\Enums\Server;
 use Qopli\NmbrsAccountingApi\Http\NmbrsAccountingConnector;
+use Qopli\NmbrsAccountingApi\Http\Request\ProcessPurchaseInvoices;
 use Qopli\NmbrsAccountingApi\Http\Request\ProcessSalesInvoices;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -120,6 +121,19 @@ function sendSales(MockResponse $response): Response
 {
     return (new NmbrsAccountingConnector(Server::Netherlands))->send(
         new ProcessSalesInvoices(SESSION_ID, ADMIN_ID, [salesInvoice()]),
+        new MockClient([$response]),
+    );
+}
+
+function purchaseResponse(): string
+{
+    return (string) file_get_contents(__DIR__ . '/Fixtures/ProcessPurchaseInvoicesResponse.xml');
+}
+
+function sendPurchase(MockResponse $response): Response
+{
+    return (new NmbrsAccountingConnector(Server::Netherlands))->send(
+        new ProcessPurchaseInvoices(SESSION_ID, ADMIN_ID, [purchaseInvoice()]),
         new MockClient([$response]),
     );
 }

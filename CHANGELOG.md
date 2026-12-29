@@ -2,6 +2,13 @@
 
 Alle noemenswaardige wijzigingen aan `qopli/nmbrs-accounting-api`. Volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en [Semantic Versioning](https://semver.org/lang/nl/).
 
+## [0.5.0] - 2026-12-29
+
+### Added
+- `OutstandingDebtorItems` en `OutstandingCreditorItems`: de openstaande posten van een administratie.
+- `GetSuppliersAndCustomers` neemt met `ContactRole` alleen klanten of alleen leveranciers mee, en geeft btw-nummer en e-mailadres terug.
+- `Transaction` heeft `contactId` en `documentFolder`; `Administration` heeft `startDate`.
+
 ## [0.4.0] - 2026-12-29
 
 ### Changed

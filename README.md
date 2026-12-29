@@ -59,6 +59,8 @@ foreach ($connector->send(new Administrations($sessionId))->dto() as $administra
 | `ActiveVATCodesList` | `list<VatCode>`, zonder onderscheid tussen verkoop en inkoop |
 | `GetSuppliersAndCustomers` | `list<ContactRecord>`, alleen actieve, per pagina |
 | `GetTransactionDetails` | `list<Transaction>`, met `documentReference` van het document |
+| `OutstandingDebtorItems` | `list<OutstandingItem>`, wat klanten nu nog moeten betalen |
+| `OutstandingCreditorItems` | `list<OutstandingItem>`, wat de administratie nu nog moet betalen |
 
 Een sessie-id is volgens de leverancier 24 uur geldig, of tot je de verbinding
 sluit. Bewaar het versleuteld en hergebruik het: elke aanroep telt mee voor de daglimiet van 1000 per domein, over
@@ -233,12 +235,11 @@ zijn niet getest tegen een echte administratie:
 - Wat inloggen met een onjuiste sleutel teruggeeft.
 - Wat `financialMode` betekent bij `GetTransactionDetails`. De SDK stuurt `1`, zoals
   het voorbeeld van de leverancier.
-- Of `documentReference` bij `GetTransactionDetails` het factuurnummer is dat je als
-  `reference` verstuurde. Het voorbeeld van de leverancier toont alleen `test`.
 - Hoeveel contacten `GetSuppliersAndCustomers` per pagina geeft. Blijf doorvragen
   tot een pagina leeg is.
-- Of de einddatum van `GetTransactionDetails` meetelt, en hoe snel een nieuwe
-  factuur daar zichtbaar is. Ook of een factuur die nog niet is verwerkt erin staat.
+- Of `OutstandingDebtorItems` en `OutstandingCreditorItems` een post weglaten zodra hij
+  helemaal is betaald, en wat `OpenAmount` is na een deelbetaling.
+- Hoe snel een nieuwe factuur zichtbaar is in `GetTransactionDetails`. Ook of een factuur die nog niet is verwerkt erin staat.
 - Hoe een SOAP-fout van de service eruitziet. De SDK leest alleen de standaard
   `faultstring` van SOAP 1.1.
 - Wat `disableAutoCorrect` doet bij `ProcessPurchaseInvoices`. De WSDL noemt het
@@ -248,6 +249,7 @@ zijn niet getest tegen een echte administratie:
 
 - Toegang tot de Purchase-webservice: [supportpagina van Nmbrs Accounting](https://support.accounting.nmbrs.com/nl/webservices-koppelingen/purchase-webservice/purchase-webservice)
 - WSDL: [Sales](https://api.yukiworks.nl/ws/Sales.asmx?WSDL), [Purchase](https://api.yukiworks.nl/ws/Purchase.asmx?WSDL), [AccountingInfo](https://api.yukiworks.nl/ws/AccountingInfo.asmx?WSDL), [VAT](https://api.yukiworks.nl/ws/VAT.asmx?WSDL) en [Contact](https://api.yukiworks.nl/ws/Contact.asmx?WSDL)
+- WSDL van de openstaande posten: [Accounting](https://api.yukiworks.nl/ws/Accounting.asmx?WSDL)
 - Voorbeelden van aanroepen en antwoorden: [Postman-documentatie](https://documenter.getpostman.com/view/12207912/UVCBB51L)
 - Schema's: [SalesInvoices.xsd](https://api.yukiworks.nl/schemas/SalesInvoices.xsd) en [PurchaseInvoices.xsd](https://api.yukiworks.nl/schemas/PurchaseInvoices.xsd)
 

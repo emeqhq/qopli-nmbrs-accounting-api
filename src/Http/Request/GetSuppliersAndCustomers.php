@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qopli\NmbrsAccountingApi\Http\Request;
 
 use Qopli\NmbrsAccountingApi\Data\ContactRecord;
+use Qopli\NmbrsAccountingApi\Enums\ContactRole;
 use Qopli\NmbrsAccountingApi\Enums\ContactSearchOption;
 use Qopli\NmbrsAccountingApi\Exceptions\NmbrsAccountingException;
 use Qopli\NmbrsAccountingApi\Xml\ResponseElement;
@@ -28,6 +29,7 @@ final class GetSuppliersAndCustomers extends SoapRequest
         #[SensitiveParameter]
         string $searchValue = '',
         int $page = 1,
+        ContactRole $role = ContactRole::Both,
     ) {
         parent::__construct('GetSuppliersAndCustomers', [
             'sessionID'     => $sessionId,
@@ -38,7 +40,7 @@ final class GetSuppliersAndCustomers extends SoapRequest
             'modifiedAfter' => null,
             'active'        => 'Active',
             'pageNumber'    => (string) $page,
-            'contactType'   => 'Both',
+            'contactType'   => $role->value,
         ]);
     }
 
@@ -64,6 +66,8 @@ final class GetSuppliersAndCustomers extends SoapRequest
                 country: $item->text('Country'),
                 isSupplier: $item->boolean('IsSupplier'),
                 isCustomer: $item->boolean('IsCustomer'),
+                vatNumber: $item->text('VATNumber'),
+                email: $item->text('EMailWork'),
             ),
             ResponseElement::list($response->body(), 'GetSuppliersAndCustomers', 'Contact'),
         );

@@ -18,6 +18,8 @@ final readonly class ContactRecord
         public string $country,
         public bool $isSupplier,
         public bool $isCustomer,
+        public string $vatNumber = '',
+        public string $email = '',
     ) {
     }
 }

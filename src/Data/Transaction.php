@@ -7,7 +7,7 @@ namespace Qopli\NmbrsAccountingApi\Data;
 use DateTimeImmutable;
 
 /**
- * Boekingsregel, met de verwijzing van het bijbehorende document in `documentReference`.
+ * Boekingsregel, met de verwijzing van het bijbehorende document in `documentReference`. Een creditbedrag is negatief.
  */
 final readonly class Transaction
 {
@@ -23,6 +23,8 @@ final readonly class Transaction
         public string $documentId,
         public string $documentReference,
         public string $documentType,
+        public string $contactId = '',
+        public string $documentFolder = '',
     ) {
     }
 }

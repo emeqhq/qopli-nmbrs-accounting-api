@@ -62,6 +62,8 @@ final class GetTransactionDetails extends SoapRequest
                 documentId: $item->text('documentID'),
                 documentReference: $item->text('documentReference'),
                 documentType: $item->text('documentType'),
+                contactId: $item->text('contactID'),
+                documentFolder: $item->text('documentFolder'),
             ),
             ResponseElement::list($response->body(), 'GetTransactionDetails', 'TransactionInfo'),
         );

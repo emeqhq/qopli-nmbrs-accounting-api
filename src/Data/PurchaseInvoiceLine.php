@@ -8,7 +8,8 @@ use Qopli\NmbrsAccountingApi\Exceptions\NmbrsAccountingException;
 
 /**
  * Regel van een inkoopfactuur. `lineAmount` is exclusief btw. `vatType` en `vatDescription`
- * komen uit de btw-instellingen van de administratie.
+ * komen uit de btw-instellingen van de administratie. Laat `vatDescription` weg bij type 18 (btw 0%):
+ * met omschrijving weigert de leverancier dat type.
  */
 final readonly class PurchaseInvoiceLine
 {
@@ -18,12 +19,15 @@ final readonly class PurchaseInvoiceLine
     public function __construct(
         public string $lineAmount,
         public int $vatType,
-        public string $vatDescription,
+        public ?string $vatDescription = null,
         public ?string $vatPercentage = null,
         public ?string $glAccountCode = null,
         public ?string $description = null,
     ) {
-        Field::required('LineVATDescription', $vatDescription);
+        if (null !== $vatDescription) {
+            Field::required('LineVATDescription', $vatDescription);
+        }
+
         Field::decimal('LineAmount', $lineAmount);
         Field::decimal('LineVATPercentage', $vatPercentage);
     }

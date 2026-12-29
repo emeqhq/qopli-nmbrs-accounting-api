@@ -63,3 +63,13 @@ it('builds a purchase invoice with several vat rates that the official schema ac
     expect(schemaErrors($document, 'PurchaseInvoices.xsd'))->toBe([])
         ->and($rates)->toBe(['21', '9']);
 });
+
+it('leaves out the vat description that type 18 does not accept', function (): void {
+    $document = PurchaseInvoicesXml::build([purchaseInvoice(['lines' => [
+        purchaseLine(['vatPercentage' => '0', 'vatType' => 18, 'vatDescription' => null]),
+    ]])]);
+
+    expect(schemaErrors($document, 'PurchaseInvoices.xsd'))->toBe([])
+        ->and($document->getElementsByTagName('LineVATType')->item(0)?->textContent)->toBe('18')
+        ->and($document->getElementsByTagName('LineVATDescription')->length)->toBe(0);
+});

@@ -137,7 +137,7 @@ $invoice = new PurchaseInvoice(
         new PurchaseInvoiceLine(
             lineAmount: '100.00', // exclusief btw
             vatType: $vatType, // uit de btw-instellingen van de administratie
-            vatDescription: $vatDescription,
+            vatDescription: $vatDescription, // weglaten bij type 18 (btw 0%)
             glAccountCode: '45000',
         ),
     ],
@@ -211,8 +211,6 @@ de verstuurde body.
 Deze punten staan niet of tegenstrijdig in de documentatie van de leverancier en
 zijn niet getest tegen een echte administratie:
 
-- Welk `vatType` een Nederlandse inkoopregel nodig heeft. De gepubliceerde tabel
-  geldt voor verkoop.
 - Creditnota's voor inkoop: of negatieve bedragen werken.
 - Het antwoord op inkoopfacturen. Er is één voorbeeld van een geslaagde factuur,
   geen schema en geen voorbeeld van een fout.

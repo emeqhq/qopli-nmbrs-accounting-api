@@ -2,6 +2,11 @@
 
 Alle noemenswaardige wijzigingen aan `qopli/nmbrs-accounting-api`. Volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en [Semantic Versioning](https://semver.org/lang/nl/).
 
+## [0.4.0] - 2026-12-29
+
+### Changed
+- `vatDescription` van `PurchaseInvoiceLine` is optioneel. Type 18 (btw 0%) boekt alleen zonder omschrijving; met omschrijving weigert de leverancier de factuur.
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

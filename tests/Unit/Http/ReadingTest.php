@@ -18,6 +18,7 @@ use Qopli\NmbrsAccountingApi\Http\Request\AuthenticateClient;
 use Qopli\NmbrsAccountingApi\Http\Request\GetGLAccountScheme;
 use Qopli\NmbrsAccountingApi\Http\Request\GetSuppliersAndCustomers;
 use Qopli\NmbrsAccountingApi\Http\Request\GetTransactionDetails;
+use Qopli\NmbrsAccountingApi\Http\Request\SetLanguage;
 use Qopli\NmbrsAccountingApi\Http\Request\SoapRequest;
 use Saloon\Http\Faking\MockClient;
 use Saloon\Http\Faking\MockResponse;
@@ -61,6 +62,9 @@ function readingCalls(): array
         ]],
         'vat codes' => [fn () => new ActiveVATCodesList(SESSION_ID, ADMIN_ID), 'VAT', 'ActiveVATCodesList', [
             'sessionID' => SESSION_ID, 'administrationID' => ADMIN_ID,
+        ]],
+        'language' => [fn () => new SetLanguage(SESSION_ID, 'nl'), 'VAT', 'SetLanguage', [
+            'sessionID' => SESSION_ID, 'language' => 'nl',
         ]],
         'contacts' => [fn () => new GetSuppliersAndCustomers(SESSION_ID, DOMAIN_ID, ContactSearchOption::Name, 'Jansen & Zn', 2), 'Contact', 'GetSuppliersAndCustomers', [
             'sessionID'     => SESSION_ID, 'domainID' => DOMAIN_ID, 'searchOption' => 'Name', 'searchValue' => 'Jansen & Zn', 'sortOrder' => 'CreatedAsc',
@@ -146,6 +150,11 @@ it('returns the session id of both logins', function (): void {
 
     expect(read(new Authenticate(ACCESS_KEY), listResponse('Authenticate', SESSION_ID)))->toBe(SESSION_ID)
         ->and(read(new AuthenticateClient(CLIENT_ID, CLIENT_SECRET, ACCESS_KEY), $client))->toBe(SESSION_ID);
+});
+
+it('accepts the empty answer to a language and refuses another one', function (): void {
+    expect(read(new SetLanguage(SESSION_ID, 'nl'), soapBody('<SetLanguageResponse xmlns="http://www.theyukicompany.com/"/>')))->toBeNull()
+        ->and(fn () => read(new SetLanguage(SESSION_ID, 'nl'), soapBody('')))->toThrow(NmbrsAccountingException::class, 'geen SetLanguageResponse');
 });
 
 it('refuses a login without a session id', function (string $content): void {

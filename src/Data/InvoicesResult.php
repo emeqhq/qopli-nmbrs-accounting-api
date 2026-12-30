@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Qopli\NmbrsAccountingApi\Data;
 
 /**
- * Antwoord op ProcessSalesInvoices en ProcessPurchaseInvoices. Uit het schema van het verkoopantwoord volgt dat een geweigerde factuur
- * hier met HTTP 200 in kan staan; dat is nog niet bewezen. Controleer `totalFailed` en `succeeded`.
+ * Antwoord op ProcessSalesInvoices en ProcessPurchaseInvoices. Een geweigerde factuur staat hier met HTTP 200 in.
+ * Controleer `totalFailed` en `succeeded`.
  */
 final readonly class InvoicesResult
 {

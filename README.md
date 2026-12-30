@@ -8,8 +8,9 @@ keuzes.
 
 Dit is geen product van Nmbrs of Yuki.
 
-> Pre-1.0: elke minor release mag breken. Er is nog niets tegen een echte
-> administratie gedraaid, zie [Nog niet bewezen](#nog-niet-bewezen).
+> Pre-1.0: elke minor release mag breken. Getest tegen één administratie in een
+> testdomein van de leverancier, zie [Getest](#getest) en
+> [Nog niet bewezen](#nog-niet-bewezen).
 
 ## Wat het doet
 
@@ -106,9 +107,8 @@ foreach ($result->invoices as $outcome) {
 }
 ```
 
-Het schema van het antwoord heeft per factuur een `Succeeded` en een `Message`.
-Daaruit volgt dat een geweigerde factuur in een gewoon antwoord met HTTP 200 kan
-staan. De SDK geeft dan geen exception: controleer `totalFailed` en `succeeded`.
+Een geweigerde factuur staat in een gewoon antwoord met HTTP 200, met de reden in
+`message`. De SDK geeft dan geen exception: controleer `totalFailed` en `succeeded`.
 Na zes foute facturen stopt de service volgens de leverancier, dus `invoices`
 kan korter zijn dan wat je verstuurde.
 
@@ -149,8 +149,7 @@ $invoice = new PurchaseInvoice(
 $result = $connector->send(new ProcessPurchaseInvoices($sessionId, $administrationId, [$invoice]))->dto();
 ```
 
-Lees het antwoord zoals bij verkoop: controleer `totalFailed` en `succeeded`. Een
-geweigerde inkoopfactuur is nog niet gezien, zie [Nog niet bewezen](#nog-niet-bewezen).
+Lees het antwoord zoals bij verkoop: controleer `totalFailed` en `succeeded`.
 
 `bankAccount` is verplicht bij `PurchasePaymentMethod::ElectronicTransfer`, en
 dat is de standaard.
@@ -208,17 +207,34 @@ Dit geldt voor `send()`. `sendAsync()` en pools van Saloon geven Saloons eigen
 exceptions, met de hele request erin. Een dump van Saloons `Response` bevat ook
 de verstuurde body.
 
+## Getest
+
+Gezien op 29 en 30 december 2026 in één administratie van een Nederlands
+testdomein. De boekingen zijn teruggelezen met `GetTransactionDetails`.
+
+- Een inkoopfactuur met negatieve bedragen wordt geboekt als creditnota.
+- Een geweigerde factuur komt bij verkoop en inkoop in het gewone antwoord, met
+  `succeeded` op `false` en de reden in `message`.
+- Een verkoopfactuur met een factuurnummer dat al bestaat wordt geweigerd: "Er bestaat
+  al een factuur met het factuurnummer ...".
+- Inkoop met 21% en 9% btw boekt met type `11` (voorbelasting). Type `1` en `2` worden
+  bij inkoop geweigerd. Type `11` met 0% ook.
+- Een btw-omschrijving bij type `4` of `17` (verkoop) of type `18` (inkoop) geeft een
+  weigering, ook als de tekst klopt. Zonder omschrijving boekt de factuur.
+- `AuthenticateClient` geeft een sessie-id waarmee `ProcessPurchaseInvoices` boekt.
+- Inloggen met een onjuiste sleutel geeft een `NmbrsAccountingException` met
+  `Invalid access key` in `faultString`.
+- `documentReference` in `GetTransactionDetails` is het factuurnummer dat je bij het
+  boeken meestuurde als `reference`.
+- `OutstandingDebtorItems` en `OutstandingCreditorItems` laten een post weg zodra hij
+  helemaal is betaald. Na een deelbetaling op een verkoopfactuur is `OpenAmount` het
+  bedrag dat nog openstaat.
+
 ## Nog niet bewezen
 
 Deze punten staan niet of tegenstrijdig in de documentatie van de leverancier en
-zijn niet getest tegen een echte administratie:
+zijn niet getest:
 
-- Creditnota's voor inkoop: of negatieve bedragen werken.
-- Het antwoord op inkoopfacturen. Er is één voorbeeld van een geslaagde factuur,
-  geen schema en geen voorbeeld van een fout.
-- Het antwoord op een geweigerde verkoopfactuur. De leverancier publiceert alleen
-  voorbeelden van geslaagde facturen. Dat een weigering met HTTP 200 komt volgt
-  uit het schema van het antwoord.
 - Of `SalesPrice` meer dan 2 decimalen mag hebben. Het huidige schema staat 14
   cijfers met 4 decimalen toe en accepteert `-68.1525`. De foutenlijst van de
   leverancier noemt juist die waarde geweigerd, met hoogstens 2 decimalen als
@@ -227,21 +243,16 @@ zijn niet getest tegen een echte administratie:
   verkoopartikel wordt opgeslagen. De ene pagina van de leverancier zegt dat de
   nieuwe gegevens worden vastgelegd, een andere dat ze in de huidige factuur
   worden opgenomen. Voor de grootboekrekening staat er ook dat het artikel niet wijzigt.
-- Wat er gebeurt met een factuurnummer dat al bestaat.
+- Of een inkoopfactuur met een factuurnummer dat al bestaat wordt geweigerd.
 - Wat er gebeurt met een factuurdatum in een afgesloten boekjaar.
-- Of `AuthenticateClient` de inlogmethode is die de Purchase-webservice vraagt. De
-  WSDL biedt hem aan, de documentatie noemt hem niet bij inkoop.
+- Of een Client-ID die bij een testdomein is uitgegeven ook daarbuiten werkt.
 - Of een sessie-id van `AuthenticateClient` ook voor verkoop en lezen geldt.
-- Wat inloggen met een onjuiste sleutel teruggeeft.
 - Wat `financialMode` betekent bij `GetTransactionDetails`. De SDK stuurt `1`, zoals
   het voorbeeld van de leverancier.
 - Hoeveel contacten `GetSuppliersAndCustomers` per pagina geeft. Blijf doorvragen
   tot een pagina leeg is.
-- Of `OutstandingDebtorItems` en `OutstandingCreditorItems` een post weglaten zodra hij
-  helemaal is betaald, en wat `OpenAmount` is na een deelbetaling.
+- Wat er met de openstaande posten gebeurt bij één betaling voor meerdere facturen.
 - Hoe snel een nieuwe factuur zichtbaar is in `GetTransactionDetails`. Ook of een factuur die nog niet is verwerkt erin staat.
-- Hoe een SOAP-fout van de service eruitziet. De SDK leest alleen de standaard
-  `faultstring` van SOAP 1.1.
 - Wat `disableAutoCorrect` doet bij `ProcessPurchaseInvoices`. De WSDL noemt het
   veld optioneel, de SDK stuurt het niet mee.
 
